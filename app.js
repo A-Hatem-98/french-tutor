@@ -1,13 +1,14 @@
 import {DRILLS, TIPS} from "./data.js";
 import {record, unlock, wav} from "./recorder.js";
 import {transcribe, tutor} from "./groq.js";
+import {PERSONAS, greeting} from "./personas.js";
 
 const $ = s => document.querySelector(s);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 const button = (label, act) => { const b = el("button", "", label); b.onclick = act; return b; };
 const status = t => $("#status").textContent = t;
-let tab = "talk", chat = [], gen = 0, target = "", rec = null, busy = false, modelReady = false, voices = [];
+let tab = "talk", chat = [], gen = 0, gentle = 0, target = "", rec = null, busy = false, modelReady = false, voices = [], english = [];
 
 /* ---------- pronunciation model (in a worker) ---------- */
 let worker, nextId = 0; const waiting = new Map();
@@ -40,26 +41,39 @@ function loadVoices() {
   if (!window.speechSynthesis) return;
   voices = speechSynthesis.getVoices().filter(v => /^fr/i.test(v.lang))
     .sort((a, b) => quality(b) - quality(a) || /fr.FR/.test(b.lang) - /fr.FR/.test(a.lang) || /thomas|audrey/i.test(b.name) - /thomas|audrey/i.test(a.name));
-  $("#voice").replaceChildren(...voices.map(v => { const o = el("option", "", `${v.name} (${v.lang})`); o.value = v.voiceURI; return o; }));
-  if (voices.some(v => v.voiceURI === store("voice"))) $("#voice").value = store("voice");
+  // iPhones list joke voices as English, so prefer the known good ones.
+  const good = v => /samantha|ava|zoe|allison|susan|nicky|evan|nathan|daniel|kate|serena|karen|moira/i.test(v.name);
+  english = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang))
+    .sort((a, b) => quality(b) - quality(a) || good(b) - good(a) || /en.(US|GB)/.test(b.lang) - /en.(US|GB)/.test(a.lang));
+  for (const [id, list] of [["voice", voices], ["voice2", english]]) {
+    $("#" + id).replaceChildren(...list.map(v => { const o = el("option", "", `${v.name} (${v.lang})`); o.value = v.voiceURI; return o; }));
+    if (list.some(v => v.voiceURI === store(id))) $("#" + id).value = store(id);
+  }
   $("#voicenote").textContent = voices.length ? "For a more natural voice on iPhone, open Settings, search for Spoken Content, then Voices, French, and download an Enhanced or Premium voice."
     : "No French voice was found. On iPhone, open Settings, search for Spoken Content, then Voices, and add a French one.";
 }
 if (window.speechSynthesis) { speechSynthesis.onvoiceschanged = loadVoices; loadVoices(); setTimeout(loadVoices, 1000); }
-let voiceUnlocked = false, current;
+let voiceUnlocked = false, current = [];
 function unlockVoice() {                                       // iPhones only speak later if a tap started speech once
   if (voiceUnlocked || !window.speechSynthesis) return; voiceUnlocked = true;
   const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u);
 }
 const hush = () => { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); };
-function say(text, slow) {
+/** Speak French text, or a list of {lang, text} parts with a voice for each language. */
+function say(what, slow, tone = PERSONAS.kind) {
+  const parts = typeof what === "string" ? [{lang: "fr", text: what}] : what, size = parts.reduce((n, p) => n + p.text.length, 0);
   if (!window.speechSynthesis) return Promise.resolve();
   return new Promise(done => {
     hush(); voiceUnlocked = true;
-    const u = current = new SpeechSynthesisUtterance(text), v = voices.find(v => v.voiceURI === $("#voice").value);
-    if (v) u.voice = v; u.lang = v?.lang || "fr-FR"; u.rate = slow ? .55 : +$("#rate").value;
-    u.onend = u.onerror = () => done(); speechSynthesis.speak(u);
-    setTimeout(done, 3000 + text.length * (slow ? 200 : 110));  // Safari sometimes never reports the end
+    current = parts.map(({lang, text}) => {                    // kept in a variable so Safari doesn't drop them
+      const u = new SpeechSynthesisUtterance(text), isEn = lang === "en";
+      const v = (isEn ? english : voices).find(v => v.voiceURI === $(isEn ? "#voice2" : "#voice").value);
+      if (v) u.voice = v; u.lang = v?.lang || (isEn ? "en-US" : "fr-FR");
+      u.rate = slow ? (isEn ? .8 : .55) : $("#rate").value * tone.rate; u.pitch = tone.pitch; return u;
+    });
+    current.forEach(u => u.onerror = () => done()); current.at(-1).onend = () => done();
+    current.forEach(u => speechSynthesis.speak(u));
+    setTimeout(done, 3000 + size * (slow ? 200 : 110));  // Safari sometimes never reports the end
   });
 }
 
@@ -116,7 +130,9 @@ async function converse(text, r, audio) {
   const fixes = el("div"); fixes.append(el("p", "soft", "Checking your grammar…")); card.append(fixes);
   $("#log").append(card); card.scrollIntoView({block: "start", behavior: "smooth"}); status("The tutor is thinking…");
   let t;
-  try { t = await tutor({text, history: chat, level: $("#level").value, topic: $("#topic").value, key: store("key")}); }
+  const weak = r ? r.words.filter(w => w.score < 55).sort((a, b) => a.score - b.score).slice(0, 2).map(w => w.word) : [];
+  const persona = gentle > 0 ? "kind" : $("#persona").value;
+  try { t = await tutor({text, history: chat, level: $("#level").value, topic: $("#topic").value, persona, mix: $("#mix").checked, weak, key: store("key")}); }
   catch (e) {
     if (mine !== gen) return false;
     fixes.replaceChildren(el("p", "", e.message), button("Try again", () => { if (!busy) { card.remove(); again(text); } })); status(""); return false;
@@ -129,8 +145,9 @@ async function converse(text, r, audio) {
   } else fixes.append(el("p", "soft", "No grammar mistakes found."));
   const a = el("div", "acts");
   a.append(button("Listen", () => say(t.corrected)), button("Practise this", () => { setTarget(t.corrected); show("drill"); }), button("Not what I said", () => editTurn(text)));
-  fixes.append(a); chat.push({role: "user", content: text}, {role: "assistant", content: t.reply}); tutorCard(t);
-  status("Speaking…"); await say(t.reply); status("Your turn."); return true;
+  fixes.append(a); chat.push({role: "user", content: text}, {role: "assistant", content: t.reply}); gentle = t.mood === "serious" ? 2 : Math.max(0, gentle - 1);   // stay kind for two more turns
+  const tone = t.mood === "serious" ? "kind" : persona; tutorCard(t, tone);
+  status("Speaking…"); await say(t.parts, false, PERSONAS[tone]); status("Your turn."); return true;
 }
 async function again(text) { busy = true; ui(); try { await converse(text); } finally { busy = false; ui(); } }
 function editTurn(text) {
@@ -141,19 +158,19 @@ function editTurn(text) {
   a.append(button("Send", send), button("Cancel", () => box.remove())); box.append(el("div", "who", "Type what you actually said"), i, a); $("#log").append(box); i.focus();
 }
 const fixRow = c => { const d = el("div", "fix"); d.append(el("s", "", c.said), " → ", el("b", "", c.better), el("div", "", c.why)); return d; };
-function tutorCard(t) {
-  const c = el("div", "card"), p = el("p", "fr", t.reply), a = el("div", "acts"), more = el("p", "soft"); p.lang = "fr"; more.hidden = true;
+function tutorCard(t, persona) {
+  const c = el("div", "card"), p = el("p", "fr"), a = el("div", "acts"), more = el("p", "soft"); more.hidden = true;
+  t.parts.forEach((x, i) => { const s = el("span", "", x.text); s.lang = x.lang; p.append(i ? " " : "", s); });
   const reveal = x => { more.hidden = false; more.textContent = x; };
-  a.append(button("Listen", () => say(t.reply)), button("Slowly", () => say(t.reply, true)));
+  a.append(button("Listen", () => say(t.parts, false, PERSONAS[persona])), button("Slowly", () => say(t.parts, true)));
   if (t.reply_en) a.append(button("Translate", () => reveal(t.reply_en)));
   if (t.hint) a.append(button("What can I say?", () => reveal("Try: " + t.hint)));
   c.append(el("div", "who", "Camille"), p, a, more); $("#log").append(c); c.scrollIntoView({block: "end", behavior: "smooth"});
 }
 function fresh() {
-  gen++; rec?.stop(); hush(); $("#log").replaceChildren();
-  const i = $("#topic").selectedIndex, friend = i === 0 || i === 7, reply = friend ? "Bonjour ! Je m'appelle Camille. Comment ça va aujourd'hui ?" : "Bonjour ! Je peux vous aider ?";
-  tutorCard({reply, reply_en: friend ? "Hello! My name is Camille. How are you today?" : "Hello! Can I help you?", hint: friend ? "Ça va bien, merci. Et toi ?" : "Bonjour, oui, s'il vous plaît."});
-  chat = [{role: "assistant", content: reply}];
+  gen++; gentle = 0; rec?.stop(); hush(); $("#log").replaceChildren();
+  const i = $("#topic").selectedIndex, persona = $("#persona").value, t = greeting(persona, $("#mix").checked, i === 0 || i === 7);
+  tutorCard(t, persona); chat = [{role: "assistant", content: t.reply}];
 }
 
 /* ---------- score card ---------- */
@@ -212,11 +229,11 @@ const keyState = () => $("#keystate").textContent = store("key") ? "A key is sav
 $("#savekey").onclick = () => { const v = $("#key").value.trim(); if (v) { store("key", v); $("#key").value = ""; } keyState(); };
 $("#delkey").onclick = () => { store("key", null); keyState(); };
 $("#wipe").onclick = () => { if (confirm("Erase your saved sounds and corrections from this phone?")) store("progress", null); };
-$("#testvoice").onclick = () => say("Bonjour ! Je m'appelle Camille. On parle français ?");
-$("#voice").onchange = e => store("voice", e.target.value);
+$("#testvoice").onclick = () => say([{lang: "fr", text: "Bonjour ! Je m'appelle Camille."}, {lang: "en", text: "And this is my English voice."}]);
+for (const id of ["voice", "voice2"]) $("#" + id).onchange = e => store(id, e.target.value);
 $("#rate").value = store("rate") || .95; $("#rate").onchange = e => store("rate", e.target.value);
-for (const id of ["level", "topic"]) { const s = $("#" + id), v = store(id); if ([...s.options].some(o => o.value === v)) s.value = v; s.onchange = () => { store(id, s.value); if (id === "topic") fresh(); }; }
-$("#free").checked = store("free") === "1"; $("#free").onchange = e => store("free", e.target.checked ? "1" : "0");
+for (const id of ["level", "topic", "persona"]) { const s = $("#" + id), v = store(id); if ([...s.options].some(o => o.value === v)) s.value = v; s.onchange = () => { store(id, s.value); if (id !== "level") fresh(); }; }
+for (const id of ["free", "mix"]) { $("#" + id).checked = store(id) === "1"; $("#" + id).onchange = e => { store(id, e.target.checked ? "1" : "0"); if (id === "mix" && chat.length < 2) fresh(); }; }
 $("#fresh").onclick = fresh;
 
 /* ---------- start ---------- */

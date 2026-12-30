@@ -46,6 +46,9 @@
         <option value="you are a doctor and the learner is describing symptoms">At the doctor</option>
         <option value="you are a recruiter and the learner is in a job interview">Job interview</option>
         <option value="you are a new friend asking about the learner's day, family and hobbies">Making a friend</option></select></label>
+      <label>Personality <select id="persona">
+        <option value="kind">Kind Camille</option><option value="strict">Strict Camille</option><option value="savage">Savage Camille</option></select></label>
+      <label class="check"><input type="checkbox" id="mix"> Mix in English</label>
       <label class="check"><input type="checkbox" id="free"> Hands-free</label>
       <button id="fresh">New chat</button>
     </div>
@@ -70,7 +73,8 @@
     <input type="password" id="key" autocomplete="off" aria-label="Groq key" placeholder="gsk_…">
     <div class="acts"><button id="savekey">Save key</button><button id="delkey">Remove key</button></div>
     <h2>Camille's voice</h2>
-    <select id="voice" aria-label="French voice"></select>
+    <label>French <select id="voice"></select></label>
+    <label>English, for mixed replies <select id="voice2"></select></label>
     <label class="rate">Speed <input type="range" id="rate" min="0.6" max="1.2" step="0.05"></label>
     <div class="acts"><button id="testvoice">Test voice</button></div>
     <p class="soft" id="voicenote"></p>

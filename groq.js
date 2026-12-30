@@ -1,5 +1,6 @@
 // The tutor's ears and brain: Groq's free tier, called straight from the phone with your own key.
-import {SCHEMA, SYSTEM, GROQ_MODELS} from "./data.js";
+import {GROQ_MODELS} from "./data.js";
+import {buildPrompt, normalise} from "./personas.js";
 
 const API = "https://api.groq.com/openai/v1/";
 const EARS = ["whisper-large-v3", "whisper-large-v3-turbo"];  // each has its own daily allowance
@@ -46,18 +47,25 @@ export async function transcribe(blob, key) {
   return (text || "").trim();
 }
 
-export async function tutor({text, history, level, topic, key}) {
+export async function tutor(turn) {
+  const t = await answer(turn);
+  // Never joke about something serious: drop that reply and let Kind Camille answer instead.
+  return t.mood === "serious" ? {...await answer({...turn, persona: "kind"}), mood: "serious"} : t;
+}
+
+async function answer({text, history, key, ...style}) {
   needKey(key);
+  const {system, schema} = buildPrompt(style);
   const messages = [
-    {role: "system", content: SYSTEM.replace("{level}", level).replace("{topic}", topic)},
+    {role: "system", content: system},
     ...history.slice(-8).map(h => ({role: h.role, content: h.content.slice(0, 600)})),
     {role: "user", content: text.slice(0, 1500)}];
   const t = await firstOf(GROQ_MODELS, async model => {
-    const body = {model, messages, temperature: .4, max_completion_tokens: 1500,
-      response_format: {type: "json_schema", json_schema: {name: "tutor_turn", strict: true, schema: SCHEMA}}};
+    const body = {model, messages, temperature: style.persona === "savage" ? .8 : .4, max_completion_tokens: 1500,
+      response_format: {type: "json_schema", json_schema: {name: "tutor_turn", strict: true, schema}}};
     if (model.includes("gpt-oss")) body.reasoning_effort = "low";
     const r = await call("chat/completions", key, {body: JSON.stringify(body), headers: {"Content-Type": "application/json"}}, 30);
-    return {...JSON.parse(r.choices[0].message.content), engine: model.split("/").pop()};
+    return normalise({...JSON.parse(r.choices[0].message.content), engine: model.split("/").pop()});
   });
   t.corrections = (t.corrections || []).filter(c => plain(c.said) !== plain(c.better)).slice(0, 3);
   return t;

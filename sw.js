@@ -1,6 +1,6 @@
 // Keeps the app's own files on the phone. The big model files are stored by worker.js.
-const SHELL = "french-tutor-app-v1";
-const FILES = ["./", "style.css", "app.js", "data.js", "recorder.js", "mic.js", "groq.js", "worker.js", "pronounce.js", "espeak.js",
+const SHELL = "french-tutor-app-v2";
+const FILES = ["./", "style.css", "app.js", "data.js", "recorder.js", "mic.js", "groq.js", "personas.js", "worker.js", "pronounce.js", "espeak.js",
   "vendor/ort.wasm.min.mjs", "vendor/ort-wasm-simd-threaded.mjs", "vendor/espeak-ng.js", "manifest.webmanifest", "icon-180.png", "licences.html"];
 
 self.addEventListener("install", e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
