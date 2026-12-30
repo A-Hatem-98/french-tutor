@@ -1,0 +1,48 @@
+:root{--bg:#f4f6f8;--card:#fff;--ink:#18212f;--soft:#5b6779;--line:#d9dfe7;--blue:#2348c4;--on:#fff;--blue2:#e8edfc;
+--good:#17703f;--mid:#8a5a00;--bad:#b3261e;--goodb:#e2f3e8;--midb:#fbefd3;--badb:#fbe4e2;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#11151c;--card:#1a202a;--ink:#e8ecf2;--soft:#9ba7b8;--line:#2e3745;--blue:#8ea8ff;--on:#11151c;--blue2:#222d4d;
+--good:#7fd6a2;--mid:#f0c264;--bad:#ff9c94;--goodb:#173526;--midb:#3a2f14;--badb:#432220}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;-webkit-text-size-adjust:100%}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;touch-action:manipulation}
+button:active{border-color:var(--blue)}button:disabled{opacity:.5}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+a{color:var(--blue)}
+nav{display:flex;background:var(--card);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 4px) 8px 4px}
+nav button{flex:1;border:0;background:none;padding:8px 2px;font-size:16px}
+nav button[aria-current=true]{background:var(--blue2);color:var(--blue);font-weight:600}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px;-webkit-overflow-scrolling:touch}
+main>section{max-width:640px;margin:0 auto 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;overflow-wrap:anywhere}
+.you{border-left:4px solid var(--blue)}
+.bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;color:var(--soft);font-size:15px;align-items:center}
+#drill .bar{grid-template-columns:1fr}
+.bar select{width:100%;display:block;margin-top:4px}
+.check{display:flex;gap:8px;align-items:center;min-height:44px}
+input[type=checkbox]{width:22px;height:22px}
+select,input[type=text],input[type=password]{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;width:100%;color:var(--ink)}
+h2{font-size:18px;margin:22px 0 8px}#setup h2{margin-top:0}
+p{margin:8px 0}
+.who{font-size:14px;color:var(--soft);display:flex;justify-content:space-between;gap:8px}
+.fr{font-size:21px;margin:4px 0}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.w{border:0;border-radius:8px;padding:4px 10px;font-size:19px;min-height:40px}
+.w.good{background:var(--goodb);color:var(--good)}.w.mid{background:var(--midb);color:var(--mid)}.w.bad{background:var(--badb);color:var(--bad)}
+.w.mid,.w.bad{text-decoration:underline dotted;text-underline-offset:4px}
+.detail{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:16px}
+.fix{padding:8px 0;border-top:1px solid var(--line)}.fix s{color:var(--bad)}.fix b{color:var(--good)}.fix div{color:var(--soft);font-size:16px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.acts button{font-size:16px}
+.soft{color:var(--soft);font-size:15px}
+.own{display:flex;gap:8px;margin:16px 0 8px}.own button{white-space:nowrap}
+.list button{display:block;width:100%;text-align:left;margin:8px 0}
+.list button[aria-current=true]{border-color:var(--blue);background:var(--blue2)}
+.rate{display:flex;gap:12px;align-items:center;margin-top:12px}.rate input{flex:1}
+.sound{padding:10px 0;border-bottom:1px solid var(--line)}.sound div{display:flex;justify-content:space-between;gap:12px}
+progress{width:100%;height:8px;accent-color:var(--blue)}
+footer{border-top:1px solid var(--line);background:var(--card);padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+#meter{width:220px;line-height:0}#meter progress{height:5px}
+.main{background:var(--blue);color:var(--on);border:0;font-weight:600;border-radius:99px;padding:12px 28px}
+#mic{min-width:240px;min-height:52px}#mic.on{background:var(--bad)}
+[hidden]{display:none!important}

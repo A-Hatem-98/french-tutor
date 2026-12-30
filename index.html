@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'self' https://api.groq.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>French Tutor</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="French Tutor">
+<meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#11151c" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Sections">
+  <button data-tab="talk" aria-current="true">Talk</button>
+  <button data-tab="drill">Pronounce</button>
+  <button data-tab="stats">Progress</button>
+  <button data-tab="set">Settings</button>
+</nav>
+<main>
+  <section id="setup" class="card" hidden>
+    <h2>Set up</h2>
+    <div id="homestep"><p><b>Put this app on your home screen first.</b> Tap Safari's Share button, choose <b>Add to Home Screen</b>, then open French Tutor from there. Your key and progress are kept separately for the home screen app.</p>
+      <button id="skiphome">Use it in the browser instead</button></div>
+    <div id="loadstep"><p>The pronunciation checker is a one-time download of about 125 MB. Use Wi-Fi if you can.</p>
+      <button id="download" class="main">Download</button></div>
+  </section>
+  <section id="loading" class="card" role="status" hidden><p id="loadtext">Loading…</p><progress id="bar" max="1" value="0" aria-label="Download"></progress></section>
+
+  <section id="talk">
+    <div class="bar">
+      <label>Level <select id="level">
+        <option>A1 (beginner)</option><option selected>A2 (elementary)</option><option>B1 (intermediate)</option><option>B2 (upper intermediate)</option><option>C1 (advanced)</option></select></label>
+      <label>Situation <select id="topic">
+        <option value="free, friendly conversation">Free conversation</option>
+        <option value="you are a waiter in a Paris café and the learner is ordering">At the café</option>
+        <option value="you are a baker and the learner is buying bread and pastries">At the bakery</option>
+        <option value="you are a hotel receptionist and the learner is checking in">Hotel check-in</option>
+        <option value="you are a passer-by and the learner is asking for directions">Asking for directions</option>
+        <option value="you are a doctor and the learner is describing symptoms">At the doctor</option>
+        <option value="you are a recruiter and the learner is in a job interview">Job interview</option>
+        <option value="you are a new friend asking about the learner's day, family and hobbies">Making a friend</option></select></label>
+      <label class="check"><input type="checkbox" id="free"> Hands-free</label>
+      <button id="fresh">New chat</button>
+    </div>
+    <div id="log" aria-live="polite"></div>
+  </section>
+
+  <section id="drill" hidden>
+    <div class="bar"><label>Sound to practise <select id="sound"></select></label></div>
+    <div class="card"><div class="who">Say this</div><p class="fr" id="target" lang="fr"></p>
+      <div class="acts"><button id="hear">Listen</button><button id="slow">Slowly</button></div></div>
+    <div id="drillout" aria-live="polite"></div>
+    <div class="own"><input type="text" id="own" lang="fr" aria-label="Your own French sentence" placeholder="Or type your own sentence" maxlength="300"><button id="useown">Use it</button></div>
+    <div class="list" id="phrases"></div>
+  </section>
+
+  <section id="stats" hidden></section>
+
+  <section id="set" hidden>
+    <h2>Groq key</h2>
+    <p>Needed for conversation. Create a free key at <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">console.groq.com/keys</a> and paste it here. It is saved only on this phone.</p>
+    <p id="keystate" class="soft" role="status"></p>
+    <input type="password" id="key" autocomplete="off" aria-label="Groq key" placeholder="gsk_…">
+    <div class="acts"><button id="savekey">Save key</button><button id="delkey">Remove key</button></div>
+    <h2>Camille's voice</h2>
+    <select id="voice" aria-label="French voice"></select>
+    <label class="rate">Speed <input type="range" id="rate" min="0.6" max="1.2" step="0.05"></label>
+    <div class="acts"><button id="testvoice">Test voice</button></div>
+    <p class="soft" id="voicenote"></p>
+    <h2>Privacy</h2>
+    <p class="soft">In Talk, your recordings and the conversation go to Groq. In Pronounce, your recordings stay on this phone. Recordings are not saved. Progress is stored only here.</p>
+    <div class="acts"><button id="wipe">Erase my progress</button></div>
+    <p class="soft"><a href="licences.html">Open-source licences</a></p>
+  </section>
+</main>
+<footer id="foot">
+  <div id="status" role="status" class="soft">Tap the button, then speak French.</div>
+  <div id="meter"><progress max="100" value="0" aria-hidden="true"></progress></div>
+  <button id="mic" class="main" disabled>Start speaking</button>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
